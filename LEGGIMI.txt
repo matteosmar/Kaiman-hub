@@ -1,0 +1,19 @@
+STRUMENTI KAIMAN - Space Exploration
+
+Tieni questi file tutti nella stessa cartella (serve Python; Pillow si installa da solo al primo avvio).
+
+Editor livelli.bat      costruisci i livelli con le immagini (blocchi), i marcatori e le collisioni
+Editor collisioni.bat   disegni i contorni delle collisioni su una singola immagine
+
+Come si lavora
+1. Editor livelli -> Salva: scegli una cartella vuota per il progetto (es. Documenti\Livelli\isola).
+   Le immagini che aggiungi vengono copiate li' dentro, in blocchi\.
+2. "Aggiungi immagini" -> i blocchi compaiono a sinistra. Doppio clic su un blocco: si apre l'editor delle
+   collisioni per quell'immagine (salva con CTRL+S e chiudi: il livello le mostra subito).
+3. Clic su un blocco e clic nel mondo per metterlo. Sposta, scala (CTRL+rotellina), ruota (Q/E), specchia (X/Y),
+   avanti/dietro (PAG SU/GIU'). Marcatori: partenza, uscita, personaggi, zone, inquadratura del gioco (1152x648),
+   astronauta per la scala. Ogni cosa ha una "Nota per Claude".
+4. Piu' livelli nello stesso progetto: menu "Livello" in alto.
+5. "Esporta pacchetto per Claude": crea uno zip con tutto (immagini, collisioni, posizioni, anteprime, riassunto).
+   Allegalo nella chat.
+Aiuto con tutti i tasti: tasto H dentro i programmi.
