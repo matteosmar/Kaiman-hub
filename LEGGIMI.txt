@@ -30,6 +30,19 @@ ascensore, bunker). Clic su "Apri".
 - Puoi anche fare livelli nuovi: "Nuovo livello vuoto", poi Blocchi -> "+ Aggiungi immagini".
 Tasto H: tutti i comandi.
 
+POZZO DELLA LAVA (Rubida), pacchetto "Rubida - pozzo della lava" (22/11/2026)
+- Tutte le piattaforme del pozzo: si spostano trascinandole. I segnaposto rossi (getti di fuoco, macigni,
+  massi) e la corsa della lastra mobile sono solo da guardare: seguono la loro cengia.
+- PEZZI DI PAVIMENTO PIU' CORTI (o piu' lunghi): scegli una cengia di pietra e scrivi la larghezza nel campo
+  "Largh." a destra (INVIO). Il disegno si ripete come nel gioco, non si stira. Se la cengia e' attaccata
+  alla parete destra resta attaccata li'.
+- PEZZI NUOVI: in "Blocchi" ci sono pezzi di pavimento gia' corti (60, 100, 140, 200, 280 px), lastre
+  luminose, lastre che crollano e la lastra mobile (frecce arancioni: ci sono solo nell'editor).
+  Clic sul pezzo, poi clic nel livello per metterlo. Le lastre si allargano con "Scala".
+- RIPORTA NEL GIOCO riscrive tutto il percorso del pozzo: anche pezzi nuovi, tolti o accorciati.
+  Prima controlla ogni salto: se uno non si puo' fare lo scrive in arancione ("salto impossibile").
+- Per ripartire dal gioco: python crea_pacchetto_pozzo.py (rifa' il pacchetto da capo).
+
 
 EDITOR COLLISIONI
 -----------------
@@ -54,5 +67,7 @@ kaiman_ui.py                              grafica comune (colori del logo KAIMAN
 kaiman_geo.py                             contorni, curve morbide, semplificazione
 riporta_nel_gioco.py                      scrive nel codice gli spostamenti (anche da riga di comando)
 kaiman_pacchetti.py, crea_pacchetti_patus.py   preparano i pacchetti dal gioco
-pacchetti\                                i pacchetti (patus_superficie, patus_ascensore, patus_bunker)
+kaiman_pozzo.py, crea_pacchetto_pozzo.py  pozzo della lava: pacchetto, pezzi di pavimento larghi a piacere,
+                                          riscrittura del percorso nel gioco e controllo dei salti
+pacchetti\                                i pacchetti (patus_superficie, patus_ascensore, patus_bunker, rubida_pozzo)
 immagini\                                 immagini dei due editor

@@ -56,6 +56,7 @@ if HERE not in sys.path:
 import kaiman_ui as ui            # noqa: E402
 import kaiman_geo as geo          # noqa: E402
 import riporta_nel_gioco as R     # noqa: E402
+import importlib                  # noqa: E402
 try:
     import editor_collisioni as EC
 except Exception:
@@ -74,6 +75,7 @@ MARKER_COL = {"partenza": "#4cc97c", "uscita": "#f0a43a", "personaggio": "#4aa8f
 DEFAULT_LAYERS = [{"id": "oggetti", "name": "Oggetti", "visible": True, "locked": False},
                   {"id": "segnaposto", "name": "Segnaposto", "visible": True, "locked": False}]
 FREE = {"x": True, "y": True, "scala": True, "ruota": True, "specchia": True}
+BLOCK_KEYS = ("id", "file", "size", "collisions_file", "note", "collisions")
 HELP = __doc__.split("COMANDI")[1].strip("\n").rstrip()
 
 
@@ -145,6 +147,7 @@ class Block:
         self.shapes = []
         self.outl = []
         self.thumbs = {}
+        self.extra = {}          # voci in piu' del pacchetto (es. "larghezza", "nuovo", "superficie"): si risalvano uguali
         self.load_collisions()
 
     def alpha(self):
@@ -745,6 +748,7 @@ class LevelEditor:
                 continue
             try:
                 self.blocks[b["id"]] = Block(b["id"], fp, b.get("note", ""))
+                self.blocks[b["id"]].extra = {k: v for k, v in b.items() if k not in BLOCK_KEYS}
                 self.block_order.append(b["id"])
             except Exception:
                 missing.append(b["file"])
@@ -816,6 +820,7 @@ class LevelEditor:
                  "collisions_file": os.path.relpath(cp, base).replace("\\", "/") if os.path.exists(cp) else None}
             if b.note:
                 d["note"] = b.note
+            d.update(b.extra)
             if for_export:
                 d["collisions"] = b.shapes
             blocks.append(d)
@@ -1060,9 +1065,10 @@ class LevelEditor:
                 c.create_rectangle(0, y, px(3), y + rh, fill=ui.SELECT, outline="")
             c.create_image(px(10), y + px(6), image=b.thumb(px(40)), anchor="nw")
             c.create_text(px(58), y + px(16), text=bid, anchor="w", fill=ui.FG, font=ui.F["base"])
-            c.create_text(px(58), y + px(34), text="%d x %d  ·  %s" % (b.size[0], b.size[1],
-                                                                     ("%d collisioni" % len(b.shapes)) if b.shapes else "senza collisioni"),
-                          anchor="w", fill=ui.MUTED, font=ui.F["small"])
+            sub = "%d x %d  ·  %s" % (b.size[0], b.size[1], ("%d collisioni" % len(b.shapes)) if b.shapes else "senza collisioni")
+            if b.extra.get("nuovo") and b.note:
+                sub = b.note
+            c.create_text(px(58), y + px(34), text=sub, anchor="w", fill=ui.MUTED, font=ui.F["small"])
         if not self.block_order:
             c.create_text(px(12), px(16), text="Nessuna immagine", anchor="w", fill=ui.MUTED, font=ui.F["small"])
         c.configure(scrollregion=(0, 0, w, max(1, len(self.block_order) * rh)))
@@ -1267,7 +1273,10 @@ class LevelEditor:
         zs = [o["z"] for o in self.level()["instances"]]
         it["z"] = (max(zs) + 1) if zs else 0
         lids = [l["id"] for l in self.level()["layers"]]
-        it["layer"] = "oggetti" if "oggetti" in lids else lids[0]
+        nuovo = copy.deepcopy(self.blocks[bid].extra.get("nuovo") or {})
+        it.update({k: v for k, v in nuovo.items() if k not in ("id", "block", "x", "y")})
+        if it.get("layer") not in lids or not nuovo.get("layer"):
+            it["layer"] = nuovo.get("layer") if nuovo.get("layer") in lids else ("oggetti" if "oggetti" in lids else lids[0])
         x, y = self.snap_pos(it, x, y)
         it["x"], it["y"] = x, y
         self.level()["instances"].append(it)
@@ -1302,7 +1311,8 @@ class LevelEditor:
     def delete_sel(self):
         if not self.sel:
             return
-        linked = [self.find_obj(i) for i in self.sel if self.find_obj(i) and self.find_obj(i).get("gioco")]
+        linked = [self.find_obj(i) for i in self.sel if self.find_obj(i) and self.find_obj(i).get("gioco")
+                  and not self.find_obj(i).get("pozzo")]
         if linked:
             a = ui.ask(self.root, "Togliere oggetti del gioco?",
                        "%d degli oggetti scelti sono nel gioco: toglierli qui non li toglie dal gioco "
@@ -1445,6 +1455,40 @@ class LevelEditor:
         else:
             o["scale_x"], o["scale_y"] = round(sx, 4), round(sx * ratio, 4)
 
+    def set_width(self, o, w):
+        """pezzo che si ripete (es. pavimento del pozzo): si rifa' l'immagine larga w (il disegno si ripete, non si stira)
+        e si cambia il blocco dell'oggetto. Resta fermo il bordo attaccato alla parete (se c'e'), se no quello sinistro."""
+        b = self.blocks[o["block"]]
+        spec = b.extra.get("larghezza") or {}
+        if not spec:
+            return
+        w = int(round(min(max(w, float(spec.get("min", 20))), float(spec.get("max", 4000)))))
+        cur = b.size[0] * abs(o["scale_x"])
+        if abs(w - cur) < 0.5:
+            return
+        try:
+            mod = importlib.import_module(spec.get("generatore", "kaiman_pozzo"))
+            d = mod.blocco_pavimento(self.proj_dir(), self.game_dir(), spec.get("tipo", "pietra"), w)
+        except Exception as ex:
+            ui.info(self.root, "Larghezza", "Non riesco a fare il pezzo largo %d px." % w, str(ex))
+            return
+        bid = d["id"]
+        if bid not in self.blocks:
+            nb = Block(bid, os.path.join(self.proj_dir(), d["file"]), d.get("note", ""))
+            nb.extra = {k: v for k, v in d.items() if k not in BLOCK_KEYS}
+            self.blocks[bid] = nb
+            self.block_order.append(bid)
+        self.snapshot()
+        left, right = o["x"] - cur / 2, o["x"] + cur / 2
+        muri = spec.get("muri") or []
+        destra = len(muri) == 2 and abs(right - float(muri[1])) < 3 and abs(left - float(muri[0])) >= 3
+        o["block"] = bid
+        o["scale_x"] = o["scale_y"] = 1.0
+        nw = self.blocks[bid].size[0]
+        o["x"] = round((right - nw / 2) if destra else (left + nw / 2), 1)
+        self.refresh_lib()
+        self.toast.show("Larghezza %d px  ·  nel gioco con \"Riporta nel gioco\"" % nw, "ok", 2200)
+
     def reset_sel(self):
         sel = [o for o in (self.find_obj(i) for i in self.sel) if o and "orig" in o]
         if not sel:
@@ -1539,8 +1583,11 @@ class LevelEditor:
         self.link_text.configure(text="\n".join(l for l in lines if l))
         self.link_box.pack(fill="x", pady=(px(10), 0), after=self.p_title.master.master)
         vals = {"name": o.get("name", o["id"]), "x": "%g" % round(o["x"], 1), "y": "%g" % round(o["y"], 1)}
+        larg = (not mk) and bool(self.blocks[o["block"]].extra.get("larghezza"))
         if not mk:
             vals.update({"scale": "%g" % round(o["scale_x"], 4), "rotation": "%g" % o["rotation"]})
+            if larg:
+                vals["w"] = "%g" % round(self.blocks[o["block"]].size[0] * abs(o["scale_x"]), 1)
         else:
             vals.update({"w": "%g" % o["w"], "h": "%g" % o["h"]})
         for k, (var, e) in self.props.items():
@@ -1561,7 +1608,7 @@ class LevelEditor:
             else:
                 w.grid_remove()
         for w in self.wh_row:
-            if mk:
+            if mk or larg:
                 w.grid()
             else:
                 w.grid_remove()
@@ -1623,7 +1670,9 @@ class LevelEditor:
             if abs(v - o["rotation"]) > 1e-6:
                 self.snapshot()
                 o["rotation"] = v % 360
-        elif k in ("w", "h"):
+        elif k == "w" and not self.is_marker(o):
+            self.set_width(o, v)
+        elif k in ("w", "h") and self.is_marker(o):
             if abs(v - o[k]) > 1e-6:
                 self.snapshot()
                 o[k] = max(0.0, v)
@@ -2411,7 +2460,8 @@ class LevelEditor:
             self.pkg.setdefault("gioco", {})["cartella"] = g
             self.dirty = True
             game = g
-        proj = {"levels": self.levels, "blocks": [{"id": b.id, "size": list(b.size)} for b in self.blocks.values()]}
+        proj = {"levels": self.levels, "pacchetto": self.pkg,
+                "blocks": [dict(b.extra, id=b.id, size=list(b.size)) for b in self.blocks.values()]}
         items = R.plan(proj, game)
         if not items:
             ui.info(self.root, "Riporta nel gioco", "Non c'e' niente da riportare: nessun oggetto e' stato spostato rispetto al gioco.")
@@ -2451,7 +2501,7 @@ class LevelEditor:
                 t.insert("end", "   %s, riga %d\n" % (r["file"], r["n"]), "file")
                 t.insert("end", "     - " + r["pezzo"] + "\n", "old")
                 t.insert("end", "     + " + r["nuovo_pezzo"] + "\n", "new")
-            for p in it["problemi"]:
+            for p in it["problemi"] + it.get("avvisi", []):
                 t.insert("end", "   ! " + p + "\n", "warn")
             t.insert("end", "\n")
         t.configure(state="disabled")

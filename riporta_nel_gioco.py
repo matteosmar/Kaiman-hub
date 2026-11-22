@@ -16,8 +16,14 @@ Formule (una per numero del pezzo, in ordine; null = non si tocca):
     flip                true/false: si inverte se l'oggetto e' stato specchiato
 Collegamento "relativo": i numeri sono misurati dall'oggetto che segue ("segue"): conta solo lo spostamento proprio.
 
+Livelli che si riscrivono interi (dal 22/11/2026, il pozzo della lava): il pacchetto ha
+"pacchetto.gioco.rigenera" = {"generatore": "<modulo>", "file": "<file del gioco>"}. Gli oggetti con la chiave "pozzo"
+non si riportano uno per uno: il modulo (kaiman_pozzo.py) riscrive tutto il blocco del livello dagli oggetti dell'editor
+(cosi' valgono anche pezzi nuovi, tolti e accorciati) e controlla che ogni salto si possa fare.
+
 Uso da riga di comando:  python riporta_nel_gioco.py <pacchetto.livelli.json> [--applica]
 """
+import importlib
 import json
 import os
 import re
@@ -163,12 +169,15 @@ def plan(project, game_dir):
             texts[rel] = open(p, encoding="utf-8").read().split("\n") if os.path.exists(p) else None
         return texts[rel]
 
+    rig = ((project.get("pacchetto") or {}).get("gioco") or {}).get("rigenera")
     for li, L in enumerate(project.get("levels", [])):
         objs = L.get("instances", []) + L.get("markers", [])
         by_id = {o["id"]: o for o in objs}
         for o in objs:
             if "orig" not in o:
                 continue
+            if rig and o.get("pozzo"):
+                continue          # si riscrive tutto il blocco (sotto)
             bh = float(blocks.get(o.get("block"), {}).get("size", [0, 0])[1]) if "block" in o else 0.0
             d = deltas(o, by_id, bh)
             if "block" not in o:
@@ -223,7 +232,37 @@ def plan(project, game_dir):
                             row["avviso"] = "il pezzo compare piu' volte nella riga: cambio il primo"
                 it["righe"].append(row)
             items.append(it)
+    if rig:
+        items += _plan_rigenera(project, game_dir, rig)
     return items
+
+
+def _plan_rigenera(project, game_dir, rig):
+    """livello che si riscrive intero: confronta il blocco che uscirebbe dagli oggetti con quello che c'e' nel gioco"""
+    mod = importlib.import_module(rig.get("generatore", "kaiman_pozzo"))
+    try:
+        vecchi, mis, testo = mod.leggi_gioco(game_dir)
+    except Exception as ex:
+        return [{"livello": 0, "id": "_rigenera_", "nome": "Percorso del livello", "cosa": "", "righe": [],
+                 "problemi": ["non riesco a leggere il blocco nel gioco: %s" % ex], "rigenera": True}]
+    nuovi, _pl, probs = mod.genera(project, vecchi, mis)
+    nuovo = mod.testo_blocco(nuovi)
+    attuale = mod.blocco_attuale(testo)
+    if nuovo == attuale:
+        return []
+    diff = mod.differenze(vecchi, nuovi)
+    salti = mod.controlla_salti(nuovi["POZZO"], mis)
+    n = testo[:testo.index(mod.START)].count("\n") + 1
+    meno = [r for seg, r in diff if seg == "-"]
+    piu = [r for seg, r in diff if seg == "+"]
+    it = {"livello": 0, "id": "_rigenera_", "nome": "Percorso del pozzo (riscritto tutto)", "cosa": mod.riassunto(nuovi),
+          "righe": [{"file": rig.get("file", mod.FILE), "blocco": True, "generatore": rig.get("generatore", "kaiman_pozzo"),
+                     "n": n, "riga_cerca": mod.START, "pezzo": "\n     - ".join(meno) or "(niente da togliere)",
+                     "nuovo_pezzo": "\n     + ".join(piu) or "(niente di nuovo)", "testo": nuovo,
+                     "prima": "blocco del pozzo: " + mod.riassunto(vecchi), "dopo": "blocco del pozzo: " + mod.riassunto(nuovi)}],
+          "problemi": list(probs), "rigenera": True,
+          "avvisi": ["ATTENZIONE, " + b + ": prova a riavvicinare le piattaforme" for b in salti]}
+    return [it]
 
 
 def _own_change(o, by_id, bh):
@@ -298,6 +337,12 @@ def apply(project, items, game_dir, pkg_dir):
     n = 0
     for it, r in todo:
         t = texts[r["file"]]
+        if r.get("blocco"):
+            mod = importlib.import_module(r.get("generatore", "kaiman_pozzo"))
+            texts[r["file"]] = mod.sostituisci_blocco(t, r["testo"])
+            r["fatto"] = True
+            n += 1
+            continue
         lines = t.split("\n")
         hits = [k for k, ln in enumerate(lines) if _line_ok(r["riga_cerca"], ln) and r["pezzo"] in ln]
         if not hits:
@@ -327,6 +372,13 @@ def apply(project, items, game_dir, pkg_dir):
                 if r.get("fatto"):
                     m["pezzo"] = r["nuovo_pezzo"]
     done_ids = _settle(project, items)
+    # livello riscritto intero: adesso il gioco ha tutti gli oggetti del blocco cosi' come sono nell'editor
+    for it in items:
+        if it.get("rigenera") and it["righe"] and all(r.get("fatto") for r in it["righe"]):
+            for o in project.get("levels", [])[it["livello"]].get("instances", []):
+                if o.get("pozzo"):
+                    o["orig"] = {k: o[k] for k in ("x", "y", "scale_x", "scale_y", "rotation", "flip_h", "flip_v", "block") if k in o}
+                    done_ids.append(o["id"])
     log = os.path.join(pkg_dir, "riportato_nel_gioco.txt")
     with open(log, "a", encoding="utf-8") as fh:
         fh.write("\n=== %s  (copia di sicurezza: copie_del_gioco/%s)\n" % (time.strftime("%Y-%m-%d %H:%M"), stamp))
@@ -348,7 +400,7 @@ def report_text(items, pkg_name=""):
                 out.append("    %s:%d" % (r["file"], r["n"]))
                 out.append("      prima: %s" % r["prima"])
                 out.append("      dopo:  %s" % r["dopo"])
-        for p in it["problemi"]:
+        for p in it["problemi"] + it.get("avvisi", []):
             out.append("    ! " + p)
     return "\n".join(out) + "\n"
 
