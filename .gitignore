@@ -14,3 +14,7 @@ build/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# pacchetti dei livelli (immagini grandi, si rifanno dal gioco con crea_pacchetti_patus.py)
+pacchetti/
+immagini/

@@ -1,30 +1,14 @@
 # Kaiman-hub
 
-A development toolkit and editor suite for the Kaiman project, providing dedicated tools for level design and collision editing.
+Strumenti dello studio KAIMAN per costruire i livelli di *Space Exploration* (Godot 4.6).
 
-## Features
+- **Editor livelli** (`editor_livelli.py`): apre i *pacchetti* (pezzi del gioco esportati dal progetto Godot), sposta gli
+  oggetti con le loro collisioni e riporta gli spostamenti nel codice del gioco (`riporta_nel_gioco.py`, con copia di
+  sicurezza). Fa anche livelli nuovi con immagini e segnaposto, ed esporta uno zip per Claude.
+- **Editor collisioni** (`editor_collisioni.py`): bordi delle collisioni su un'immagine, con contorno automatico, bordi
+  morbidi (Catmull-Rom con punti spigolo), aggancio al disegno, lente d'ingrandimento.
+- **Pacchetti**: `crea_pacchetti_patus.py` lancia il gioco con `tests/pacchetto_livello.tscn` (APPDATA di prova), che
+  fotografa ogni pezzo del mondo e salva collisioni e costanti; poi unisce i pezzi in oggetti e li collega al codice.
 
-- **Level Editor (`editor_livelli.py`)**: Graphical interface tool to design and edit game levels.
-- **Collision Editor (`editor_collisioni.py`)**: Dedicated utility to manage and configure collision data.
-- **Batch Launchers**: Quick-start batch files (`Editor livelli.bat`, `Editor collisioni.bat`) for easy execution on Windows.
-
-## Installation
-
-1. Clone or download the repository to your local machine.
-2. Ensure you have Python installed on your system (required to run the `.py` editor scripts).
-
-## Usage
-
-You can launch the editors using either the provided Python scripts or the Windows batch files:
-
-- **To run the Level Editor:**
-  Execute `Editor livelli.bat` or run:
-  ```bash
-  python editor_livelli.py
-  ```
-
-- **To run the Collision Editor:**
-  Execute `Editor collisioni.bat` or run:
-  ```bash
-  python editor_collisioni.py
-  ```
+Avvio: `Editor livelli.bat` / `Editor collisioni.bat` (installano Pillow e numpy se mancano), oppure
+`python editor_livelli.py [pacchetto.livelli.json]`. Istruzioni in italiano in `LEGGIMI.txt`.
