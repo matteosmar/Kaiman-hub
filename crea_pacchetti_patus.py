@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kaiman_pacchetti as kp  # noqa: E402
 
-GAME_DEFAULT = r"C:\Users\39338\Desktop\Space_Exploration_v14_9"
+GAME_DEFAULT = r"C:\Users\39338\Desktop\QG\Space_Exploration_v14_9"
 OUT_DEFAULT = os.path.join(HERE, "pacchetti")
 FIN = "scripts/finale.gd"
 SEC = "scripts/patus_secret.gd"

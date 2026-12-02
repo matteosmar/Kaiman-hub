@@ -29,7 +29,7 @@ UNITS = ("pixel del mondo del gioco (schermo 1152x648), y verso il basso; x, y d
          "immagine; rotazione in gradi in senso orario")
 TRANSFORM = "mondo = (x, y) + R(rotazione) * ((p - dimensione/2) * scala * (-1 se specchiato))"
 
-GODOT_DEFAULT = r"C:\Users\39338\Desktop\Programmi utili\Godot_v4.6.1-stable_win64.exe\Godot_v4.6.1-stable_win64_console.exe"
+GODOT_DEFAULT = r"C:\Users\39338\Desktop\QG\Programmi utili\Godot_v4.6.1-stable_win64.exe\Godot_v4.6.1-stable_win64_console.exe"
 
 
 def run_godot_export(game_dir, out_dir, mode, godot=GODOT_DEFAULT, appdata=None, log=print):

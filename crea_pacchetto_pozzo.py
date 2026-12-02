@@ -21,7 +21,7 @@ import kaiman_pacchetti as kp
 import kaiman_pozzo as kz
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GAME_DEFAULT = r"C:\Users\39338\Desktop\Space_Exploration_v14_9"
+GAME_DEFAULT = r"C:\Users\39338\Desktop\QG\Space_Exploration_v14_9"
 NOME = "rubida_pozzo"
 LIBRERIA_PIETRA = [60, 100, 140, 200, 280]          # pezzi di pavimento corti pronti nella libreria
 LAYERS = [{"id": "sfondo", "name": "Muro e pareti", "visible": True, "locked": True},
