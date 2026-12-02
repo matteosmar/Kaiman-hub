@@ -17,8 +17,16 @@ from tkinter import font as tkfont
 from PIL import Image, ImageDraw, ImageTk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ICO_PATH = os.path.join(HERE, "kaiman.ico")
-LOGO_PATH = os.path.join(HERE, "kaiman.png")
+def _res(name):
+    """logo e icona: accanto ai programmi o nella cartella assets (dove li mette GitQuick quando riordina il progetto)"""
+    for p in (os.path.join(HERE, name), os.path.join(HERE, "assets", name)):
+        if os.path.exists(p):
+            return p
+    return os.path.join(HERE, name)
+
+
+ICO_PATH = _res("kaiman.ico")
+LOGO_PATH = _res("kaiman.png")
 
 # ------------------------------------------------------------------ colori ---
 # scala di grigi tinti di verde (dal fondo del logo) + accento (il coccodrillo) + selezione (l'occhio)

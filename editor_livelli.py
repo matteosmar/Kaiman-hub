@@ -244,7 +244,16 @@ class LevelEditor:
         self._render_job = None
         self.conf = load_conf()
         self._build()
+        if not project:
+            # (2/12/2026, Matteo) all'avvio si ritrova davanti il livello: l'ultimo pacchetto aperto, se no il primo (Patus)
+            last = self.conf.get("ultimo")
+            if last and os.path.exists(last):
+                project = last
+            else:
+                pk = [q for q in self.packages() if os.path.dirname(os.path.abspath(q)).startswith(os.path.abspath(PKG_DIR))]
+                project = pk[0] if pk else None
         if project and os.path.exists(project):
+            self.new_project(ask=False)
             self.root.after(60, lambda: self.open_any(project))
         else:
             self.new_project(ask=False)
@@ -778,6 +787,7 @@ class LevelEditor:
         self._cache = {}
         rec = [q for q in self.conf.get("recenti", []) if os.path.abspath(q) != self.proj_path]
         self.conf["recenti"] = [self.proj_path] + rec[:7]
+        self.conf["ultimo"] = self.proj_path          # si riapre da solo al prossimo avvio
         save_conf(self.conf)
         self.hide_home()
         self.refresh_all()
