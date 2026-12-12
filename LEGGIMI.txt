@@ -1,7 +1,7 @@
 STRUMENTI KAIMAN - Space Exploration
 =====================================
 
-Due programmi per costruire i livelli del gioco. Si aprono dai collegamenti sul Desktop
+Due programmi per costruire i livelli del gioco, piu' Taglia Immagini per gli sfondi. Si aprono dai collegamenti sul Desktop
 ("KAIMAN - Editor livelli" e "KAIMAN - Editor collisioni") o con i file .bat di questa cartella.
 Servono Python, Pillow e numpy (i .bat li installano da soli se mancano).
 
@@ -58,6 +58,14 @@ Su un'immagine disegni il bordo delle collisioni; si salva accanto all'immagine 
   doppio clic su un punto (o B) per cambiarlo.
 - "Meno punti" toglie i punti inutili (precisione con il cursore), "Arrotonda" smussa gli spigoli.
 Tasto H: tutti i comandi.
+
+
+TAGLIA IMMAGINI
+---------------
+Si apre con "Taglia Immagini.bat" (installa Pillow, customtkinter e tkinterdnd2 se mancano).
+- Taglia: tieni la parte destra, la sinistra o entrambe (due file), trascinando i bordi sull'anteprima.
+- Unisci: affianca l'immagine vecchia e quella nuova togliendo la striscia ripetuta.
+I risultati sono PNG senza perdita, in taglia_immagini\Immagini salvate\.
 
 
 FILE
