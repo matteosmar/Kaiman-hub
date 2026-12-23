@@ -1,0 +1,235 @@
+{
+ "format": "kaiman-livelli",
+ "version": 2,
+ "saved": "2026-12-02 19:00",
+ "units": "pixel del mondo del gioco (schermo 1152x648), y verso il basso; x, y di un oggetto = centro della sua immagine; rotazione in gradi in senso orario",
+ "transform": "mondo = (x, y) + R(rotazione) * ((p - dimensione/2) * scala * (-1 se specchiato))",
+ "pacchetto": {
+  "nome": "Patus - ascensore",
+  "descrizione": "La discesa in ascensore verso il bunker.",
+  "creato": "2026-12-02 19:00",
+  "gioco": {
+   "cartella": "C:\\Users\\39338\\Desktop\\QG\\Giochi\\Space Exploration\\Space_Exploration_v14_9"
+  },
+  "ordine": 2,
+  "livello_gioco": "Patus"
+ },
+ "blocks": [
+  {
+   "id": "fondo",
+   "file": "blocchi/fondo.png",
+   "size": [
+    1152,
+    648
+   ],
+   "collisions_file": null,
+   "note": ""
+  },
+  {
+   "id": "ascensore",
+   "file": "blocchi/ascensore.png",
+   "size": [
+    471,
+    591
+   ],
+   "collisions_file": null,
+   "note": ""
+  },
+  {
+   "id": "scritte",
+   "file": "blocchi/scritte.png",
+   "size": [
+    63,
+    22
+   ],
+   "collisions_file": null,
+   "note": ""
+  }
+ ],
+ "levels": [
+  {
+   "name": "Discesa in ascensore",
+   "bounds": [
+    -40,
+    -40,
+    1192,
+    688
+   ],
+   "size": [
+    1232,
+    728
+   ],
+   "background": "#0b1411",
+   "note": "La cabina scende per 5 secondi (finale._ride). Si vede tutta a schermo, senza telecamera.",
+   "floor_y": 610.0,
+   "layers": [
+    {
+     "id": "sfondo",
+     "name": "Stanza",
+     "visible": true,
+     "locked": true
+    },
+    {
+     "id": "oggetti",
+     "name": "Oggetti",
+     "visible": true,
+     "locked": false
+    },
+    {
+     "id": "personaggi",
+     "name": "Personaggi",
+     "visible": true,
+     "locked": false
+    },
+    {
+     "id": "segnaposto",
+     "name": "Segnaposto",
+     "visible": true,
+     "locked": false
+    }
+   ],
+   "instances": [
+    {
+     "id": "fondo",
+     "block": "fondo",
+     "name": "Fondo nero",
+     "x": 576.0,
+     "y": 324.0,
+     "scale_x": 1.0,
+     "scale_y": 1.0,
+     "rotation": 0.0,
+     "flip_h": false,
+     "flip_v": false,
+     "z": 0,
+     "parallax": 1.0,
+     "collide": false,
+     "locked": true,
+     "hidden": false,
+     "note": "",
+     "layer": "sfondo",
+     "vincoli": {
+      "x": true,
+      "y": true,
+      "scala": true,
+      "ruota": true,
+      "specchia": true
+     },
+     "orig": {
+      "x": 576.0,
+      "y": 324.0,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "rotation": 0.0,
+      "flip_h": false,
+      "flip_v": false
+     }
+    },
+    {
+     "id": "ascensore",
+     "block": "ascensore",
+     "name": "Ascensore",
+     "x": 560.5,
+     "y": 327.9,
+     "scale_x": 1.0,
+     "scale_y": 1.0,
+     "rotation": 0.0,
+     "flip_h": false,
+     "flip_v": false,
+     "z": 1,
+     "parallax": 1.0,
+     "collide": false,
+     "locked": false,
+     "hidden": false,
+     "note": "La cabina che scende (5 secondi). Il numero del piano e le strisce di luce le disegna il gioco.",
+     "layer": "oggetti",
+     "vincoli": {
+      "x": true,
+      "y": true,
+      "scala": true,
+      "ruota": true,
+      "specchia": true
+     },
+     "gioco": {
+      "descrizione": "_make_elevator(576.0, 0.8) in _ride",
+      "modifiche": [
+       {
+        "file": "scripts/finale.gd",
+        "riga": "_make_elevator(576.0, 0.8)",
+        "pezzo": "576.0, 0.8",
+        "formule": [
+         "dx",
+         "s"
+        ]
+       }
+      ]
+     },
+     "orig": {
+      "x": 560.5,
+      "y": 327.9,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "rotation": 0.0,
+      "flip_h": false,
+      "flip_v": false
+     }
+    },
+    {
+     "id": "scritte",
+     "block": "scritte",
+     "name": "Numero del piano",
+     "x": 532.5,
+     "y": 39.0,
+     "scale_x": 1.0,
+     "scale_y": 1.0,
+     "rotation": 0.0,
+     "flip_h": false,
+     "flip_v": false,
+     "z": 2,
+     "parallax": 1.0,
+     "collide": false,
+     "locked": false,
+     "hidden": false,
+     "note": "",
+     "layer": "oggetti",
+     "vincoli": {
+      "x": true,
+      "y": true,
+      "scala": true,
+      "ruota": true,
+      "specchia": true
+     },
+     "orig": {
+      "x": 532.5,
+      "y": 39.0,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "rotation": 0.0,
+      "flip_h": false,
+      "flip_v": false
+     }
+    }
+   ],
+   "markers": [
+    {
+     "id": "schermo",
+     "type": "inquadratura",
+     "name": "Schermo del gioco",
+     "x": 576.0,
+     "y": 324.0,
+     "w": 1152.0,
+     "h": 648.0,
+     "z": 1000,
+     "locked": false,
+     "note": "",
+     "layer": "segnaposto",
+     "orig": {
+      "x": 576.0,
+      "y": 324.0,
+      "w": 1152.0,
+      "h": 648.0
+     }
+    }
+   ]
+  }
+ ]
+}

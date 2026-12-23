@@ -1,0 +1,67 @@
+{
+ "format": "kaiman-collisioni",
+ "version": 2,
+ "image": "sala_stanza.png",
+ "image_size": [
+  1152,
+  648
+ ],
+ "units": "pixel dell'immagine originale, origine in alto a sinistra, x verso destra, y verso il basso",
+ "saved": "2026-12-02 19:00",
+ "shapes": [
+  {
+   "name": "pavimento",
+   "tag": "pavimento",
+   "closed": false,
+   "smooth": false,
+   "note": "Nel gioco: floor_y = 590, si cammina da x 125 a 1100 (_bk_build).",
+   "points": [
+    [
+     125.0,
+     590.0
+    ],
+    [
+     1100.0,
+     590.0
+    ]
+   ],
+   "type": "linea"
+  },
+  {
+   "name": "parete sinistra",
+   "tag": "parete",
+   "closed": false,
+   "smooth": false,
+   "note": "",
+   "points": [
+    [
+     125.0,
+     290.0
+    ],
+    [
+     125.0,
+     590.0
+    ]
+   ],
+   "type": "linea"
+  },
+  {
+   "name": "parete destra",
+   "tag": "parete",
+   "closed": false,
+   "smooth": false,
+   "note": "",
+   "points": [
+    [
+     1100.0,
+     290.0
+    ],
+    [
+     1100.0,
+     590.0
+    ]
+   ],
+   "type": "linea"
+  }
+ ]
+}

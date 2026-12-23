@@ -99,7 +99,7 @@ def mappa_discesa(dump, pkg):
     x0, x1 = min(sez["x"], 0.0), max(sez["x"] + sez["w"], 2400.0)
     mk = [kp.marker("dis_partenza", "inquadratura", "Inquadratura alla partenza", ex, cima - 25, 1152 / 0.8, 648 / 0.8, locked=True),
           kp.marker("dis_arrivo", "inquadratura", "Inquadratura all'arrivo (qui si comincia a giocare)", 576, 324, 1152, 648, locked=True)]
-    lv = level("Discesa (solo da guardare)", [x0 - 40, sez["y"] - 40, x1 + 40, sez["y"] + sez["h"] + 40], sc.floor_y, b.insts, mk, LAYERS,
+    lv = level("Discesa (solo da guardare)", [x0 - 40, sez["y"] - 40, x1 + 40, sez["y"] + sez["h"] + 40], sc.floor_y, b.insts, mk, [LAYERS[0], LAYERS[2]],
                "La discesa dell'ascensore: l'ultima inquadratura e' la stanza in cui si gioca, senza stacchi. Qui e' tutto "
                "bloccato (cabina ferma a y %.0f): per cambiarla chiedi a Claude." % y)
     return lv, b

@@ -1,0 +1,441 @@
+{
+ "format": "kaiman-livelli",
+ "version": 2,
+ "saved": "2026-12-02 19:00",
+ "units": "pixel del mondo del gioco (schermo 1152x648), y verso il basso; x, y di un oggetto = centro della sua immagine; rotazione in gradi in senso orario",
+ "transform": "mondo = (x, y) + R(rotazione) * ((p - dimensione/2) * scala * (-1 se specchiato))",
+ "pacchetto": {
+  "nome": "Patus - bunker",
+  "descrizione": "Le due stanze del bunker: l'arrivo dell'ascensore e la sala dell'addestratore (menu Livello per cambiare stanza).",
+  "creato": "2026-12-02 19:00",
+  "gioco": {
+   "cartella": "C:\\Users\\39338\\Desktop\\QG\\Giochi\\Space Exploration\\Space_Exploration_v14_9"
+  },
+  "ordine": 3,
+  "livello_gioco": "Patus"
+ },
+ "blocks": [
+  {
+   "id": "elev_stanza",
+   "file": "blocchi/elev_stanza.png",
+   "size": [
+    1152,
+    643
+   ],
+   "collisions_file": "blocchi/elev_stanza.collisioni.json",
+   "note": ""
+  },
+  {
+   "id": "elev_ascensore",
+   "file": "blocchi/elev_ascensore.png",
+   "size": [
+    139,
+    262
+   ],
+   "collisions_file": null,
+   "note": ""
+  },
+  {
+   "id": "sala_stanza",
+   "file": "blocchi/sala_stanza.png",
+   "size": [
+    1152,
+    648
+   ],
+   "collisions_file": "blocchi/sala_stanza.collisioni.json",
+   "note": ""
+  },
+  {
+   "id": "sala_addestratore",
+   "file": "blocchi/sala_addestratore.png",
+   "size": [
+    113,
+    269
+   ],
+   "collisions_file": null,
+   "note": ""
+  }
+ ],
+ "levels": [
+  {
+   "name": "Stanza dell'ascensore",
+   "bounds": [
+    -40,
+    -40,
+    1192,
+    688
+   ],
+   "size": [
+    1232,
+    728
+   ],
+   "background": "#0b1411",
+   "note": "Stanza fissa del bunker (finale._bk_build), tutta a schermo. Pavimento a y = 569.",
+   "floor_y": 569.0,
+   "layers": [
+    {
+     "id": "sfondo",
+     "name": "Stanza",
+     "visible": true,
+     "locked": true
+    },
+    {
+     "id": "oggetti",
+     "name": "Oggetti",
+     "visible": true,
+     "locked": false
+    },
+    {
+     "id": "personaggi",
+     "name": "Personaggi",
+     "visible": true,
+     "locked": false
+    },
+    {
+     "id": "segnaposto",
+     "name": "Segnaposto",
+     "visible": true,
+     "locked": false
+    }
+   ],
+   "instances": [
+    {
+     "id": "elev_stanza",
+     "block": "elev_stanza",
+     "name": "Stanza dell'ascensore",
+     "x": 576.0,
+     "y": 321.5,
+     "scale_x": 1.0,
+     "scale_y": 1.0,
+     "rotation": 0.0,
+     "flip_h": false,
+     "flip_v": false,
+     "z": 0,
+     "parallax": 1.0,
+     "collide": true,
+     "locked": true,
+     "hidden": false,
+     "note": "Immagine della stanza (assets/fin/bunker_elev.jpg). Le collisioni sono il pavimento e i due bordi.",
+     "layer": "sfondo",
+     "vincoli": {
+      "x": true,
+      "y": true,
+      "scala": true,
+      "ruota": true,
+      "specchia": true
+     },
+     "orig": {
+      "x": 576.0,
+      "y": 321.5,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "rotation": 0.0,
+      "flip_h": false,
+      "flip_v": false
+     }
+    },
+    {
+     "id": "elev_ascensore",
+     "block": "elev_ascensore",
+     "name": "Ascensore (porte)",
+     "x": 244.39,
+     "y": 425.73,
+     "scale_x": 1.0,
+     "scale_y": 1.0,
+     "rotation": 0.0,
+     "flip_h": false,
+     "flip_v": false,
+     "z": 1,
+     "parallax": 1.0,
+     "collide": false,
+     "locked": false,
+     "hidden": false,
+     "note": "",
+     "layer": "oggetti",
+     "vincoli": {
+      "x": true,
+      "y": false,
+      "scala": false,
+      "ruota": false,
+      "specchia": false
+     },
+     "gioco": {
+      "descrizione": "BK_ELEV_X in finale.gd",
+      "modifiche": [
+       {
+        "file": "scripts/finale.gd",
+        "riga": "const BK_ELEV_X :=",
+        "pezzo": "246.0",
+        "formule": [
+         "dx"
+        ]
+       }
+      ]
+     },
+     "orig": {
+      "x": 244.39,
+      "y": 425.73,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "rotation": 0.0,
+      "flip_h": false,
+      "flip_v": false
+     }
+    }
+   ],
+   "markers": [
+    {
+     "id": "elev_schermo",
+     "type": "inquadratura",
+     "name": "Schermo del gioco",
+     "x": 576.0,
+     "y": 324.0,
+     "w": 1152.0,
+     "h": 648.0,
+     "z": 1000,
+     "locked": false,
+     "note": "",
+     "layer": "segnaposto",
+     "orig": {
+      "x": 576.0,
+      "y": 324.0,
+      "w": 1152.0,
+      "h": 648.0
+     }
+    },
+    {
+     "id": "elev_astronauta",
+     "type": "astronauta (scala)",
+     "name": "Astronauta (per la scala)",
+     "x": 700.0,
+     "y": 569.0,
+     "w": 0.0,
+     "h": 225.24193548387098,
+     "z": 1000,
+     "locked": false,
+     "note": "",
+     "layer": "segnaposto",
+     "orig": {
+      "x": 700.0,
+      "y": 569.0,
+      "w": 0.0,
+      "h": 225.24193548387098
+     }
+    },
+    {
+     "id": "elev_passaggio",
+     "type": "uscita",
+     "name": "Passaggio alla sala (x 1000)",
+     "x": 1000.0,
+     "y": 509.0,
+     "w": 0.0,
+     "h": 0.0,
+     "z": 1000,
+     "locked": false,
+     "note": "Camminando a destra oltre x 1000 si entra nella sala (_bk_edges).",
+     "layer": "segnaposto",
+     "orig": {
+      "x": 1000.0,
+      "y": 509.0,
+      "w": 0.0,
+      "h": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "Sala dell'addestratore",
+   "bounds": [
+    -40,
+    -40,
+    1192,
+    688
+   ],
+   "size": [
+    1232,
+    728
+   ],
+   "background": "#0b1411",
+   "note": "Stanza fissa del bunker (finale._bk_build), tutta a schermo. Pavimento a y = 590.",
+   "floor_y": 590.0,
+   "layers": [
+    {
+     "id": "sfondo",
+     "name": "Stanza",
+     "visible": true,
+     "locked": true
+    },
+    {
+     "id": "oggetti",
+     "name": "Oggetti",
+     "visible": true,
+     "locked": false
+    },
+    {
+     "id": "personaggi",
+     "name": "Personaggi",
+     "visible": true,
+     "locked": false
+    },
+    {
+     "id": "segnaposto",
+     "name": "Segnaposto",
+     "visible": true,
+     "locked": false
+    }
+   ],
+   "instances": [
+    {
+     "id": "sala_stanza",
+     "block": "sala_stanza",
+     "name": "Sala dell'addestratore",
+     "x": 576.0,
+     "y": 324.0,
+     "scale_x": 1.0,
+     "scale_y": 1.0,
+     "rotation": 0.0,
+     "flip_h": false,
+     "flip_v": false,
+     "z": 0,
+     "parallax": 1.0,
+     "collide": true,
+     "locked": true,
+     "hidden": false,
+     "note": "Immagine della stanza (assets/fin/bunker2.jpg). Le collisioni sono il pavimento e i due bordi.",
+     "layer": "sfondo",
+     "vincoli": {
+      "x": true,
+      "y": true,
+      "scala": true,
+      "ruota": true,
+      "specchia": true
+     },
+     "orig": {
+      "x": 576.0,
+      "y": 324.0,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "rotation": 0.0,
+      "flip_h": false,
+      "flip_v": false
+     }
+    },
+    {
+     "id": "sala_addestratore",
+     "block": "sala_addestratore",
+     "name": "Addestratore",
+     "x": 870.15,
+     "y": 460.79,
+     "scale_x": 1.0,
+     "scale_y": 1.0,
+     "rotation": 0.0,
+     "flip_h": false,
+     "flip_v": false,
+     "z": 1,
+     "parallax": 1.0,
+     "collide": false,
+     "locked": false,
+     "hidden": false,
+     "note": "",
+     "layer": "personaggi",
+     "vincoli": {
+      "x": true,
+      "y": false,
+      "scala": false,
+      "ruota": false,
+      "specchia": false
+     },
+     "gioco": {
+      "descrizione": "addestratore a x 870 in _bk_build",
+      "modifiche": [
+       {
+        "file": "scripts/finale.gd",
+        "riga": "_talker(\"trainer\", 870.0",
+        "pezzo": "870.0",
+        "formule": [
+         "dx"
+        ]
+       },
+       {
+        "file": "scripts/finale.gd",
+        "riga": "_add_target(870.0, func(): return 270.0",
+        "pezzo": "870.0",
+        "formule": [
+         "dx"
+        ]
+       }
+      ]
+     },
+     "orig": {
+      "x": 870.15,
+      "y": 460.79,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "rotation": 0.0,
+      "flip_h": false,
+      "flip_v": false
+     }
+    }
+   ],
+   "markers": [
+    {
+     "id": "sala_schermo",
+     "type": "inquadratura",
+     "name": "Schermo del gioco",
+     "x": 576.0,
+     "y": 324.0,
+     "w": 1152.0,
+     "h": 648.0,
+     "z": 1000,
+     "locked": false,
+     "note": "",
+     "layer": "segnaposto",
+     "orig": {
+      "x": 576.0,
+      "y": 324.0,
+      "w": 1152.0,
+      "h": 648.0
+     }
+    },
+    {
+     "id": "sala_astronauta",
+     "type": "astronauta (scala)",
+     "name": "Astronauta (per la scala)",
+     "x": 700.0,
+     "y": 590.0,
+     "w": 0.0,
+     "h": 225.24193548387098,
+     "z": 1000,
+     "locked": false,
+     "note": "",
+     "layer": "segnaposto",
+     "orig": {
+      "x": 700.0,
+      "y": 590.0,
+      "w": 0.0,
+      "h": 225.24193548387098
+     }
+    },
+    {
+     "id": "sala_passaggio",
+     "type": "uscita",
+     "name": "Passaggio all'ascensore (x 135)",
+     "x": 135.0,
+     "y": 530.0,
+     "w": 0.0,
+     "h": 0.0,
+     "z": 1000,
+     "locked": false,
+     "note": "Camminando a sinistra sotto x 135 si torna all'ascensore (_bk_edges).",
+     "layer": "segnaposto",
+     "orig": {
+      "x": 135.0,
+      "y": 530.0,
+      "w": 0.0,
+      "h": 0.0
+     }
+    }
+   ]
+  }
+ ]
+}

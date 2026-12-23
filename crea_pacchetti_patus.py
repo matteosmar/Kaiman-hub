@@ -4,15 +4,15 @@ Prepara i pacchetti di PATUS per l'Editor livelli, presi dal gioco vero.
 
     python crea_pacchetti_patus.py [--gioco CARTELLA_DEL_GIOCO] [--uscita CARTELLA] [--dump CARTELLA_GIA_ESPORTATA]
 
-1. lancia il gioco (Godot, con APPDATA su una cartella di prova) con tests/pacchetto_livello.tscn: costruisce la
-   superficie, scende in ascensore ed entra nelle due stanze del bunker, e per ognuna salva i pezzi del mondo;
+1. lancia il gioco (Godot, con APPDATA su una cartella di prova) con tests/pacchetto_livello.tscn, che costruisce la
+   superficie e salva i pezzi del mondo (fotografa anche ascensore e bunker: qui non si usano piu');
 2. unisce i pezzi in oggetti (scogli, grotte, palme, cancello...), ricava le collisioni dalle colonne del gioco e
    annota per ogni oggetto quale numero del codice cambia quando lo si sposta (per "Riporta nel gioco").
 
 Pacchetti creati (in Strumenti_KAIMAN\\pacchetti):
     patus_superficie   il mare con scogli, grotte, geyser e la spiaggia oltre il cancello (pista, ascensore, scrigno)
-    patus_ascensore    la discesa in ascensore
-    patus_bunker       le due stanze del bunker (ascensore e sala dell'addestratore)
+    patus_bunker       la stanza unica del bunker e la discesa: dal 23/12/2026 lo fa crea_pacchetto_bunker.py, chiamato da
+                       qui alla fine (si puo' lanciare anche da solo; sostituisce patus_ascensore e le due stanze di prima)
 """
 import argparse
 import os
@@ -334,97 +334,6 @@ def build_surface(dump, out, game):
     return loose
 
 
-# ====================================================================== ascensore e bunker
-def build_ride(dump, out, game):
-    sc = kp.Scene(dump, "ascensore")
-    pkg = os.path.join(out, "patus_ascensore")
-    kp.clean_dir(pkg)
-    b = Builder(sc, pkg)
-    b.group("fondo", "Fondo nero", b.take(lambda o: o["classe"] == "ColorRect" and o["w"] >= 1100), "sfondo", locked=True,
-            collide=False, vincoli=FREE)
-    b.group("ascensore", "Ascensore", b.take(lambda o: o["tag"] == "elev"), "oggetti", collide=False, vincoli=FREE,
-            gioco=kp.link("_make_elevator(576.0, 0.8) in _ride", (FIN, "_make_elevator(576.0, 0.8)", "576.0, 0.8", ["dx", "s"])),
-            note="La cabina che scende (5 secondi). Il numero del piano e le strisce di luce le disegna il gioco.")
-    rest = [o["i"] for o in sc.meta["oggetti"] if o["i"] not in b.used]
-    if rest:
-        b.group("scritte", "Numero del piano", rest, "oggetti", collide=False, vincoli=FREE)
-    b.build()
-    mk = [kp.marker("schermo", "inquadratura", "Schermo del gioco", 576, 324, 1152, 648),
-]
-    lv = level("Discesa in ascensore", [-40, -40, 1192, 688], sc.floor_y, b.insts, mk, LAYERS_ROOM,
-               "La cabina scende per 5 secondi (finale._ride). Si vede tutta a schermo, senza telecamera.")
-    kp.preview(b.preview_items(), os.path.join(pkg, "anteprima.png"))
-    fn = kp.write_package(pkg, "Patus - ascensore", [lv], b.blocks, game, "La discesa in ascensore verso il bunker.",
-                          {"ordine": 2, "livello_gioco": "Patus"})
-    print("  -> %s" % fn)
-
-
-LAYERS_ROOM = [
-    {"id": "sfondo", "name": "Stanza", "visible": True, "locked": True},
-    {"id": "oggetti", "name": "Oggetti", "visible": True, "locked": False},
-    {"id": "personaggi", "name": "Personaggi", "visible": True, "locked": False},
-    {"id": "segnaposto", "name": "Segnaposto", "visible": True, "locked": False},
-]
-
-
-def _room_floor(fy, x0, x1):
-    def f(g):
-        gx0, gy0, _gx1, _gy1 = g["bounds"]
-        k = g["scale"]
-        return [{"name": "pavimento", "tag": "pavimento", "closed": False, "smooth": False,
-                 "note": "Nel gioco: floor_y = %g, si cammina da x %g a %g (_bk_build)." % (fy, x0, x1),
-                 "points": [[(x0 - gx0) * k, (fy - gy0) * k], [(x1 - gx0) * k, (fy - gy0) * k]]},
-                {"name": "parete sinistra", "tag": "parete", "closed": False, "smooth": False, "note": "",
-                 "points": [[(x0 - gx0) * k, (fy - 300 - gy0) * k], [(x0 - gx0) * k, (fy - gy0) * k]]},
-                {"name": "parete destra", "tag": "parete", "closed": False, "smooth": False, "note": "",
-                 "points": [[(x1 - gx0) * k, (fy - 300 - gy0) * k], [(x1 - gx0) * k, (fy - gy0) * k]]}]
-    return f
-
-
-def build_bunker(dump, out, game):
-    pkg = os.path.join(out, "patus_bunker")
-    kp.clean_dir(pkg)
-    levels, blocks, prev = [], [], None
-    for scene, nm, bg in (("bunker_ascensore", "Stanza dell'ascensore", "bunker_elev.jpg"), ("bunker_sala", "Sala dell'addestratore", "bunker2.jpg")):
-        sc = kp.Scene(dump, scene)
-        b = Builder(sc, pkg)
-        fy = sc.floor_y
-        x0, x1 = float(sc.meta["min_x"]), float(sc.meta["max_x"])
-        b.take(lambda o: o["classe"] == "ColorRect" and o["w"] >= 1100)
-        pre = "elev" if scene == "bunker_ascensore" else "sala"
-        b.group("%s_stanza" % pre, nm, b.take(lambda o, bg=bg: tex(o) == bg), "sfondo", locked=True, vincoli=FREE,
-                note="Immagine della stanza (assets/fin/%s). Le collisioni sono il pavimento e i due bordi." % bg)
-        extra = {"%s_stanza" % pre: _room_floor(fy, x0, x1)}
-        if scene == "bunker_ascensore":
-            b.group("elev_ascensore", "Ascensore (porte)", b.take(lambda o: o["tag"] == "elev"), "oggetti", collide=False,
-                    vincoli=ONLY_X, gioco=kp.link("BK_ELEV_X in finale.gd", (FIN, "const BK_ELEV_X :=", _num(sc.consts.get("BK_ELEV_X", 246.0)), ["dx"])))
-        else:
-            b.group("sala_addestratore", "Addestratore", b.take(lambda o: o["tag"] == "trainer"), "personaggi", collide=False,
-                    vincoli=ONLY_X, gioco=kp.link("addestratore a x 870 in _bk_build",
-                                                  (FIN, '_talker("trainer", 870.0', "870.0", ["dx"]),
-                                                  (FIN, "_add_target(870.0, func(): return 270.0", "870.0", ["dx"])))
-        rest = [o["i"] for o in sc.meta["oggetti"] if o["i"] not in b.used]
-        if rest:
-            b.group("%s_altro" % pre, "Altri pezzi", rest, "oggetti", collide=False, vincoli=FREE)
-        b.build(collisions_extra=extra)
-        mk = [kp.marker("%s_schermo" % pre, "inquadratura", "Schermo del gioco", 576, 324, 1152, 648),
-              kp.marker("%s_astronauta" % pre, "astronauta (scala)", "Astronauta (per la scala)", 700, fy, h=147 * 0.95 / 0.62)]
-        if scene == "bunker_ascensore":
-            mk.append(kp.marker("elev_passaggio", "uscita", "Passaggio alla sala (x 1000)", 1000, fy - 60, note="Camminando a destra oltre x 1000 si entra nella sala (_bk_edges)."))
-        else:
-            mk.append(kp.marker("sala_passaggio", "uscita", "Passaggio all'ascensore (x 135)", 135, fy - 60, note="Camminando a sinistra sotto x 135 si torna all'ascensore (_bk_edges)."))
-        levels.append(level(nm, [-40, -40, 1192, 688], fy, b.insts, mk, LAYERS_ROOM,
-                            "Stanza fissa del bunker (finale._bk_build), tutta a schermo. Pavimento a y = %g." % fy))
-        blocks += b.blocks
-        if prev is None:
-            prev = b.preview_items()
-    kp.preview(prev, os.path.join(pkg, "anteprima.png"))
-    fn = kp.write_package(pkg, "Patus - bunker", levels, blocks, game,
-                          "Le due stanze del bunker: l'arrivo dell'ascensore e la sala dell'addestratore (menu Livello per cambiare stanza).",
-                          {"ordine": 3, "livello_gioco": "Patus"})
-    print("  -> %s" % fn)
-
-
 def _num(v):
     v = float(v)
     return "%.1f" % v if abs(v - round(v, 1)) < 1e-9 else repr(v)
@@ -445,10 +354,9 @@ def main():
     os.makedirs(a.uscita, exist_ok=True)
     print("Superficie...")
     build_surface(dump, a.uscita, a.gioco)
-    print("Ascensore...")
-    build_ride(dump, a.uscita, a.gioco)
     print("Bunker...")
-    build_bunker(dump, a.uscita, a.gioco)
+    import crea_pacchetto_bunker          # qui e non in cima: quel file usa le funzioni di questo
+    crea_pacchetto_bunker.crea(a.gioco, a.uscita, godot=a.godot)
     print("Fatto: %s" % a.uscita)
 
 
