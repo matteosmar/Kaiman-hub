@@ -32,13 +32,15 @@ TRANSFORM = "mondo = (x, y) + R(rotazione) * ((p - dimensione/2) * scala * (-1 s
 GODOT_DEFAULT = r"C:\Users\39338\Desktop\QG\Programmi utili\Godot_v4.6.1-stable_win64.exe\Godot_v4.6.1-stable_win64_console.exe"
 
 
-def run_godot_export(game_dir, out_dir, mode, godot=GODOT_DEFAULT, appdata=None, log=print):
-    """Lancia il gioco in modalita' esportazione (APPDATA su una cartella di prova: i salvataggi veri non si toccano)."""
+def run_godot_export(game_dir, out_dir, mode, godot=GODOT_DEFAULT, appdata=None, log=print,
+                     scena="res://tests/pacchetto_livello.tscn"):
+    """Lancia il gioco in modalita' esportazione (APPDATA su una cartella di prova: i salvataggi veri non si toccano).
+    scena: quella che fotografa il livello; puo' stare anche fuori dal gioco (es. esporta_bunker.tscn, qui accanto)."""
     os.makedirs(out_dir, exist_ok=True)
     env = dict(os.environ)
     env["APPDATA"] = appdata or os.path.join(out_dir, "_appdata_prova")
     os.makedirs(env["APPDATA"], exist_ok=True)
-    cmd = [godot, "--path", game_dir, "--resolution", "1152x648", "res://tests/pacchetto_livello.tscn", "--", out_dir, mode]
+    cmd = [godot, "--path", game_dir, "--resolution", "1152x648", scena, "--", out_dir, mode]
     log("Avvio il gioco per l'esportazione (circa un minuto)...")
     p = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
     for line in (p.stdout or "").splitlines():
@@ -235,6 +237,19 @@ def write_package(pkg_dir, name, levels, blocks, game_dir, description="", extra
     fn = os.path.join(pkg_dir, "%s.livelli.json" % os.path.basename(pkg_dir.rstrip("\\/")))
     json.dump(data, open(fn, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return fn
+
+
+def metti_da_parte(d):
+    """sposta un pacchetto in pacchetti_copie/<nome>_<data> (accanto alla cartella dei pacchetti: l'editor non lo elenca).
+    Restituisce la cartella della copia, None se non c'era niente da spostare."""
+    d = os.path.abspath(d)
+    if not os.path.isdir(d) or not os.listdir(d):
+        return None
+    base = os.path.join(os.path.dirname(os.path.dirname(d)), "pacchetti_copie")
+    os.makedirs(base, exist_ok=True)
+    dst = os.path.join(base, "%s_%s" % (os.path.basename(d), time.strftime("%Y%m%d_%H%M%S")))
+    shutil.move(d, dst)
+    return dst
 
 
 def clean_dir(d):

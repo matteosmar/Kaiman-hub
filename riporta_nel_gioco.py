@@ -16,6 +16,8 @@ Formule (una per numero del pezzo, in ordine; null = non si tocca):
     flip                true/false: si inverte se l'oggetto e' stato specchiato
 Collegamento "relativo": i numeri sono misurati dall'oggetto che segue ("segue"): conta solo lo spostamento proprio.
 
+Una modifica puo' avere "funzione" ("func _bk_strip("): la riga si cerca solo dentro a quella funzione (23/12/2026).
+
 Livelli che si riscrivono interi (dal 22/11/2026, il pozzo della lava): il pacchetto ha
 "pacchetto.gioco.rigenera" = {"generatore": "<modulo>", "file": "<file del gioco>"}. Gli oggetti con la chiave "pozzo"
 non si riportano uno per uno: il modulo (kaiman_pozzo.py) riscrive tutto il blocco del livello dagli oggetti dell'editor
@@ -52,6 +54,16 @@ def _line_ok(riga, line):
         parts.append(re.escape(riga[last:]))
         rx = _RIGA_CACHE[riga] = re.compile("".join(parts))
     return rx.search(line) is not None
+
+
+def _trova(lines, riga, pezzo, funzione=None):
+    """numeri delle righe con quel testo e quel pezzo. funzione ("func _bk_strip("): si guarda solo dentro a quella funzione,
+    per le righe che si somigliano in piu' punti del codice (es. "min_x = 70.0")"""
+    a, b = 0, len(lines)
+    if funzione:
+        a = next((k for k, ln in enumerate(lines) if ln.startswith(funzione)), len(lines))
+        b = next((k for k in range(a + 1, len(lines)) if lines[k].startswith(("func ", "static func ", "class "))), len(lines))
+    return [k for k in range(a, b) if _line_ok(riga, lines[k]) and pezzo in lines[k]]
 
 
 def _fmt(old, v):
@@ -216,11 +228,12 @@ def plan(project, game_dir):
                 continue
             for m in link.get("modifiche", []):
                 lines = text_of(m["file"])
-                row = {"file": m["file"], "riga_cerca": m["riga"], "pezzo": m["pezzo"], "formule": m.get("formule", [])}
+                row = {"file": m["file"], "riga_cerca": m["riga"], "pezzo": m["pezzo"], "formule": m.get("formule", []),
+                       "funzione": m.get("funzione")}
                 if lines is None:
                     row["errore"] = "file non trovato"
                 else:
-                    hits = [k for k, ln in enumerate(lines) if _line_ok(m["riga"], ln) and m["pezzo"] in ln]
+                    hits = _trova(lines, m["riga"], m["pezzo"], m.get("funzione"))
                     if not hits:
                         row["errore"] = "riga non trovata (il codice e' cambiato?)"
                     else:
@@ -344,7 +357,7 @@ def apply(project, items, game_dir, pkg_dir):
             n += 1
             continue
         lines = t.split("\n")
-        hits = [k for k, ln in enumerate(lines) if _line_ok(r["riga_cerca"], ln) and r["pezzo"] in ln]
+        hits = _trova(lines, r["riga_cerca"], r["pezzo"], r.get("funzione"))
         if not hits:
             r["errore"] = "riga non trovata al momento di scrivere"
             continue
