@@ -73,8 +73,8 @@ def mappa_bunker(dump, pkg):
                     note="La telecamera segue l'astronauta per tutta la stanza."),
           kp.marker("bun_astronauta", "astronauta (scala)", "Astronauta (per la scala)", ex + 130, fy, h=147 * 0.95 / 0.62,
                     note="Dove si ferma appena uscito dalla cabina: ascensore + 130 px."),
-          kp.marker("bun_limite_sinistro", "limite", "Fin qui si cammina a sinistra (min_x)", x0, fy, gioco=sinistra),
-          kp.marker("bun_limite_destro", "limite", "Fin qui si cammina a destra (max_x)", x1, fy, gioco=destra)]
+          kp.marker("bun_limite_sinistro", "limite", "Fin qui si cammina a sinistra (min_x)", x0, fy, vincoli=ONLY_X, gioco=sinistra),
+          kp.marker("bun_limite_destro", "limite", "Fin qui si cammina a destra (max_x)", x1, fy, vincoli=ONLY_X, gioco=destra)]
     lv = level("Bunker", [-40, -40, W + 40, 688], fy, b.insts, mk, LAYERS,
                "La stanza unica del bunker (finale._bk_strip, bunker_art.gd): a sinistra l'ascensore, poi il laboratorio e la sala "
                "comando. Pavimento a y = %g." % fy)
