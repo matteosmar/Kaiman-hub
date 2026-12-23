@@ -8,8 +8,8 @@ Servono Python, Pillow e numpy (i .bat li installano da soli se mancano).
 
 EDITOR LIVELLI
 --------------
-All'avvio mostra i PACCHETTI: pezzi del gioco preparati da Claude (per ora Patus: superficie,
-ascensore, bunker). Clic su "Apri".
+All'avvio mostra i PACCHETTI: pezzi del gioco preparati da Claude (per ora Patus: superficie
+e bunker; Rubida: pozzo della lava). Clic su "Apri".
 
 - Clic su un oggetto per sceglierlo, trascinalo per spostarlo: le sue collisioni (le linee colorate)
   vanno con lui, e anche gli oggetti che lo seguono (bordo verde tratteggiato: per esempio spostando
@@ -29,6 +29,14 @@ ascensore, bunker). Clic su "Apri".
 - PACCHETTO PER CLAUDE: uno zip con tutto (immagini, collisioni, posizioni, modifiche) da allegare in chat.
 - Puoi anche fare livelli nuovi: "Nuovo livello vuoto", poi Blocchi -> "+ Aggiungi immagini".
 Tasto H: tutti i comandi.
+
+BUNKER DI PATUS, pacchetto "Patus - bunker" (rifatto il 23/12/2026 con la stanza unica nuova)
+- Dentro ci sono due mappe, si cambiano dal menu in alto a sinistra sopra il disegno: "Bunker" e "Discesa".
+- Bunker: si spostano (solo a destra e a sinistra) l'addestratore, il capo scienziato e le due linee arancioni
+  "Fin qui si cammina". Stanza e ascensore sono un disegno solo, quindi sono bloccati.
+- Discesa: solo da guardare.
+- Per ripartire dal gioco: python crea_pacchetto_bunker.py (circa mezzo minuto). Il pacchetto che c'era non si perde:
+  finisce in pacchetti_copie\ con la data. Li' ci sono anche i due vecchi (bunker a due stanze e ascensore).
 
 POZZO DELLA LAVA (Rubida), pacchetto "Rubida - pozzo della lava" (22/11/2026)
 - Tutte le piattaforme del pozzo: si spostano trascinandole. I segnaposto rossi (getti di fuoco, macigni,
@@ -75,7 +83,9 @@ kaiman_ui.py                              grafica comune (colori del logo KAIMAN
 kaiman_geo.py                             contorni, curve morbide, semplificazione
 riporta_nel_gioco.py                      scrive nel codice gli spostamenti (anche da riga di comando)
 kaiman_pacchetti.py, crea_pacchetti_patus.py   preparano i pacchetti dal gioco
+crea_pacchetto_bunker.py, esporta_bunker.gd/.tscn   bunker di Patus (la scena si lancia dentro al gioco senza aggiungergli file)
 kaiman_pozzo.py, crea_pacchetto_pozzo.py  pozzo della lava: pacchetto, pezzi di pavimento larghi a piacere,
                                           riscrittura del percorso nel gioco e controllo dei salti
-pacchetti\                                i pacchetti (patus_superficie, patus_ascensore, patus_bunker, rubida_pozzo)
+pacchetti\                                i pacchetti (patus_superficie, patus_bunker, rubida_pozzo)
+pacchetti_copie\                          pacchetti di prima, messi da parte (l'editor non li elenca)
 immagini\                                 immagini dei due editor

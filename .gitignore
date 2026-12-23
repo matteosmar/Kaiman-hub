@@ -17,6 +17,7 @@ Thumbs.db
 
 # pacchetti dei livelli (immagini grandi, si rifanno dal gioco con crea_pacchetti_patus.py)
 pacchetti/
+pacchetti_copie/
 immagini/
 
 # immagini prodotte da Taglia Immagini
