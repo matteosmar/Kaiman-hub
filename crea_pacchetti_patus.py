@@ -3,14 +3,16 @@
 Prepara i pacchetti di PATUS per l'Editor livelli, presi dal gioco vero.
 
     python crea_pacchetti_patus.py [--gioco CARTELLA_DEL_GIOCO] [--uscita CARTELLA] [--dump CARTELLA_GIA_ESPORTATA]
+                                   [--solo superficie]          (non rifa' anche il bunker)
 
-1. lancia il gioco (Godot, con APPDATA su una cartella di prova) con tests/pacchetto_livello.tscn, che costruisce la
-   superficie e salva i pezzi del mondo (fotografa anche ascensore e bunker: qui non si usano piu');
+1. lancia il gioco (Godot, con APPDATA su una cartella di prova) con esporta_superficie.tscn (qui accanto: nel gioco non si
+   aggiunge niente), che costruisce la superficie con la bassa marea e salva i pezzi del mondo;
 2. unisce i pezzi in oggetti (scogli, grotte, palme, cancello...), ricava le collisioni dalle colonne del gioco e
    annota per ogni oggetto quale numero del codice cambia quando lo si sposta (per "Riporta nel gioco").
 
 Pacchetti creati (in Strumenti_KAIMAN\\pacchetti):
-    patus_superficie   il mare con scogli, grotte, geyser e la spiaggia oltre il cancello (pista, ascensore, scrigno)
+    patus_superficie   il mare con scogli, grotte, geyser e la spiaggia oltre il cancello (base, pista, scrigno). Ricetta
+                       rifatta il 24/12/2026: base dell'Unione, palme A e B, piante, citofoni, cancello a tre lastre
     patus_bunker       la stanza unica del bunker e la discesa: dal 23/12/2026 lo fa crea_pacchetto_bunker.py, chiamato da
                        qui alla fine (si puo' lanciare anche da solo; sostituisce patus_ascensore e le due stanze di prima)
 """
@@ -22,11 +24,13 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kaiman_pacchetti as kp  # noqa: E402
+from PIL import Image  # noqa: E402
 
 GAME_DEFAULT = r"C:\Users\39338\Desktop\QG\Giochi\Space Exploration\Space_Exploration_v14_9"
 OUT_DEFAULT = os.path.join(HERE, "pacchetti")
 FIN = "scripts/finale.gd"
 SEC = "scripts/patus_secret.gd"
+SCENA = os.path.join(HERE, "esporta_superficie.tscn").replace("\\", "/")
 
 
 def tex(o):
@@ -135,25 +139,68 @@ FREE = {"x": True, "y": True, "scala": True, "ruota": True, "specchia": True}
 
 
 # ====================================================================== superficie
+def cielo_steso(sc, game, x0, x1, y0=-1760.0):
+    """Il cielo dipinto (finale.SkyView) segue la telecamera ed e' largo poco piu' di uno schermo: per l'editor lo si stende su
+    tutto il livello, una copia dritta e una specchiata, con il blu che si scurisce in alto come SKY_SHADER. Aggiunge un pezzo alla
+    scena esportata e ne restituisce il numero."""
+    s = 0.5
+    im = Image.open(os.path.join(game, "assets", "fin", "patus_cielo.jpg")).convert("RGB")
+    im = im.resize((int(im.size[0] * 0.5 * s), int(im.size[1] * 0.5 * s)), Image.LANCZOS)
+    w, h = im.size
+    bottom = 520.0
+    W, H = int((x1 - x0) * s), int((bottom - y0) * s)
+    top, high = (34, 116, 172), (13, 77, 148)          # top_col e high_col di SkyView
+    col = Image.new("RGB", (1, H))
+    for y in range(H):
+        su = (H - h - y) / s
+        k = min(max(su / 1500.0, 0.0), 1.0)
+        col.putpixel((0, y), tuple(int(round(a + (b - a) * k)) for a, b in zip(top, high)))
+    out = col.resize((W, H))
+    fade = Image.new("L", (1, h))
+    for y in range(h):
+        t = min(max(y / h / 0.07, 0.0), 1.0)
+        fade.putpixel((0, y), int(255 * t * t * (3 - 2 * t)))
+    fade = fade.resize((w, h))
+    x, flip = 0, False
+    while x < W:
+        out.paste(im.transpose(Image.FLIP_LEFT_RIGHT) if flip else im, (x, H - h), fade)
+        x, flip = x + w, not flip
+    i = max(sc.objs) + 1000
+    o = {"i": i, "file": "", "scala": s, "classe": "CieloSteso", "nome_nodo": "", "tag": "", "z": -1, "x": x0, "y": y0, "w": W / s,
+         "h": H / s, "pos": [x0, y0]}
+    sc.objs[i] = o
+    sc.meta["oggetti"].append(o)
+    sc._img[i] = out.convert("RGBA")
+    return i
+
+
 def build_surface(dump, out, game):
     sc = kp.Scene(dump, "superficie")
     C = sc.consts
     fy = sc.floor_y
     pkg = os.path.join(out, "patus_superficie")
-    kp.clean_dir(pkg)
+    copia = kp.metti_da_parte(pkg)
+    if copia:
+        print("  il pacchetto di prima e' in %s" % copia)
+    os.makedirs(pkg, exist_ok=True)
     b = Builder(sc, pkg)
     b.clip_y = fy + 170
     W = float(C["WALL_X"])
-    is_small_cr = lambda o: o["classe"] == "ColorRect" and o["w"] < 60 and o["h"] < 60 and o["z"] == 1  # noqa: E731
 
     # ---- sfondo (bloccato): cielo con le nuvole e la costa lontana; fondale; acqua
-    b.group("cielo", "Cielo e costa lontana", b.take(lambda o: o["z"] <= 1 and o["classe"] in ("ColorRect", "TextureRect", "CloudView")
-                                                       and o["w"] > 1800 and o["y"] < 300 and o["x"] < W - 1000, many=True)
-            + b.take(lambda o: tex(o) == "beach_world.jpg"), "sfondo", scale=0.5, locked=True, collide=False,
-            vincoli=FREE)
+    x_fine = max(o["x"] + o["w"] for o in sc.meta["oggetti"])
+    cielo_steso(sc, game, -300.0, x_fine)
+    b.take(lambda o: o["classe"] == "SkyView", many=True)          # quelli del gioco (seguono la telecamera): al loro posto quello steso
+    b.group("cielo", "Cielo e mare lontano", b.take(lambda o: o["classe"] == "CieloSteso" or tex(o) == "beach_world.jpg", many=True),
+            "sfondo", scale=0.5, locked=True, collide=False, vincoli=FREE,
+            note="Nel gioco il cielo segue la telecamera: qui e' steso su tutto il livello solo per lo sfondo.")
     b.group("fondale", "Fondale", b.take(lambda o: o["z"] == 2 and (o["classe"] in ("SeabedView", "SeaweedView") or
                                                                     (o["classe"] == "ColorRect" and o["w"] > 5000)), many=True),
             "sfondo", scale=0.5, locked=True, collide=False, vincoli=FREE)
+    b.group("piante", "Piante del fondale", b.take(lambda o: o["classe"] == "PlantBed"), "sfondo", scale=0.5, locked=True,
+            collide=False, vincoli=FREE,
+            note="Chiuse con la bassa marea, si aprono quando l'acqua le copre. Stanno in PLANT_GROUPS (finale.gd): per spostarle "
+                 "chiedi a Claude.")
     b.group("acqua", "Acqua (bassa marea)", b.take(lambda o: o["tag"] == "sea"), "acqua", scale=0.5, locked=True,
             collide=False, vincoli=FREE,
             note="Livello dell'acqua con la bassa marea (W_LOW = %s px sopra il fondale). Con l'alta marea arriva a %s px."
@@ -169,13 +216,14 @@ def build_surface(dump, out, game):
 
     # ---- scogli pieni e grotte (ROCKS)
     rocks = C["ROCKS"]
-    names = {0: "Scoglio 1", 1: "Grotta lunga", 2: "Scoglio 2", 3: "Scoglio 3", 4: "Grotta media"}
-    ids = {0: "scoglio_1", 1: "grotta_lunga", 2: "scoglio_2", 3: "scoglio_3", 4: "grotta_media"}
+    # (24/12/2026) quattro: lo scoglio basso dopo la grotta lunga non c'e' piu'
+    names = {0: "Scoglio 1", 1: "Grotta lunga", 2: "Scoglio 2", 3: "Grotta piccola"}
+    ids = {0: "scoglio_1", 1: "grotta_lunga", 2: "scoglio_2", 3: "grotta_media"}
     for k, r in enumerate(rocks):
         piece = "[%s, %s, %s, %s]" % tuple(_num(v) for v in r)
         if float(r[3]) > 0:
-            t = "cave_long_v3.png" if (r[1] - r[0]) > 1000 else "cave_mid_v3.png"
-            b.group(ids[k], names[k], b.take(lambda o, t=t: tex(o) == t), "scogli", collide_cols=True, vincoli=ONLY_X,
+            t = "cave_long_v" if (r[1] - r[0]) > 1000 else "cave_mid_v"
+            b.group(ids[k], names[k], b.take(lambda o, t=t: tex(o).startswith(t)), "scogli", collide_cols=True, vincoli=ONLY_X,
                     gioco=kp.link("ROCKS[%d] in finale.gd (grotta: x0, x1)" % k,
                                   (FIN, "const ROCKS :=", piece, ["dx", "dx", None, None])),
                     note="Grotta: le collisioni vengono da scripts/cave_data.gd e si spostano con lei.")
@@ -187,7 +235,7 @@ def build_surface(dump, out, game):
                     note="Scoglio pieno: nel gioco la base e' sotto il fondale, la grandezza dipende dalla cima. "
                          "Le collisioni il gioco le ricava dal disegno.")
     lx0, lx1 = float(C["LEDGE_X0"]), float(C["LEDGE_X1"])
-    b.group("spiaggia_gabbiano", "Spiaggia del gabbiano", b.take(lambda o: o["classe"] == "LedgeView"), "scogli",
+    b.group("spiaggia_gabbiano", "Spiaggia delle mante", b.take(lambda o: o["classe"] == "LedgeView"), "scogli",
             collide_cols=True, vincoli=ONLY_X,
             gioco=kp.link("LEDGE_X0 e LEDGE_X1 in finale.gd", (FIN, "const LEDGE_X0 :=", _num(lx0), ["dx"]),
                           (FIN, "const LEDGE_X1 :=", _num(lx1), ["dx"])))
@@ -197,30 +245,27 @@ def build_surface(dump, out, game):
 
     # ---- palme
     sh = float(C["SHIFT2"])
-    b.group("palma_riva", "Palma della riva", b.nearest(lambda o: tex(o) == "palm_new.png" and o["z"] == 4, 9340 + sh), "scenario",
+    palma = lambda o: tex(o) in ("palma_a.png", "palma_b.png")  # noqa: E731
+    b.group("palma_riva", "Palma della riva", b.nearest(lambda o: palma(o) and o["z"] == 4, 9340 + sh), "scenario",
             collide=False, vincoli=X_SCALE, ancora="basso",
             gioco=kp.link("_palm(9340.0 + SHIFT2, ...) in _build_shore", (FIN, "_palm(9340.0 + SHIFT2", "9340.0 + SHIFT2, floor_y + 6.0 - BEACH_H, 330.0, false", ["dx", None, "s", "flip"])))
     palms = [[480.0, 300.0, False], [900.0, 270.0, True], [1500.0, 310.0, False], [1850.0, 260.0, True], [2760.0, 290.0, False],
              [5640.0, 280.0, True], [6230.0, 250.0, False], [8000.0, 300.0, True], [8740.0, 280.0, False], [9160.0, 300.0, True]]
     for k, (x, h, fl) in enumerate(palms):
         piece = "[%s, %s, %s]" % (_num(x), _num(h), "true" if fl else "false")
-        b.group("palma_%d" % (k + 1), "Palma %d" % (k + 1), b.nearest(lambda o: tex(o) == "palm_new.png" and o["z"] == 1, x),
+        b.group("palma_%d" % (k + 1), "Palma %d" % (k + 1), b.nearest(lambda o: palma(o) and o["z"] == 1, x),
                 "scenario", collide=False, vincoli=X_SCALE, ancora="basso",
                 gioco=kp.link("palma %d dell'elenco in _build_shore" % (k + 1), (FIN, "for pp in [[480.0", piece, ["dx", "s", "flip"])),
-                note="La base la mette il gioco: sul fondale, o sulla sabbia se sta sulla spiaggia del gabbiano.")
+                note="La base la mette il gioco: sul fondale, o sulla sabbia se sta sulla spiaggia delle mante. Con l'alta marea si chiude.")
     tpx = float(C["TALL_PALM_X"])
     b.group("palma_altissima", "Palma altissima", b.take(lambda o: tex(o) == "palma_alta.png"), "scenario", collide=False,
             vincoli=ONLY_X, gioco=kp.link("TALL_PALM_X in finale.gd", (FIN, "const TALL_PALM_X :=", _num(tpx), ["dx"])))
-    b.group("cima_albero", "Cima dell'albero (grotta media)", b.take(lambda o: tex(o) == "albero_cima.png"), "scenario",
-            collide=False, vincoli=ONLY_X, segue="grotta_media",
-            note="Nel gioco sta sempre sopra la grotta media: si sposta con lei.")
 
     # ---- oggetti nel mare
     b.group("navicella", "Navicella ammarata", b.take(lambda o: o["tag"] == "sea_ship"), "oggetti", collide=False, vincoli=ONLY_X,
             gioco=kp.link("SHIP_X e la posizione del disegno in _beach", (FIN, "const SHIP_X :=", _num(C["SHIP_X"]), ["dx"]),
                           (FIN, "sea_ship.position = Vector2(1250", "1250, floor_y - 122.0", ["dx", None])))
-    for gid, nm, tg, cn in (("salvagente", "Salvagente", "buoy_item", "BUOY_X"), ("pane", "Pane", "bread_item", "BREAD_X"),
-                            ("spugna", "Spugna", "sponge_item", "SPONGE_X")):
+    for gid, nm, tg, cn in (("salvagente", "Salvagente", "buoy_item", "BUOY_X"), ("pane", "Pane", "bread_item", "BREAD_X")):
         b.group(gid, nm, b.take(lambda o, tg=tg: o["tag"] == tg), "oggetti", collide=False, vincoli=ONLY_X,
                 gioco=kp.link("%s in finale.gd" % cn, (FIN, "const %s :=" % cn, _num(C[cn]), ["dx"])),
                 note="Galleggia: l'altezza la decide la marea.")
@@ -263,27 +308,22 @@ def build_surface(dump, out, game):
                 segue="pz_sensore", gioco=kp.link("fx6 in _beach", (FIN, "var fx6 :=", "PALM_PART_X - 70.0", ["-dx"]), relativo=True))
 
     # ---- cancello e tutto quello che sta oltre (nel gioco dipende da WALL_X)
-    bell = lambda x: lambda o: o["z"] in (5, 6) and o["classe"] in ("ColorRect", "Polygon2D") and abs(cx(o) - x) < 30  # noqa: E731
-    b.group("campanello_fuori", "Campanello (fuori)", b.take(bell(float(C["BELL_X"])), many=True), "oggetti", collide=False,
-            vincoli=ONLY_X, gioco=kp.link("BELL_X in finale.gd", (FIN, "const BELL_X :=", "%s + SHIFT2" % _num(float(C["BELL_X"]) - sh), ["dx"])))
-    b.group("cancello", "Cancello delle guardie", b.take(lambda o: (o["nome_nodo"] in ("GateWall", "GatePost") or o["tag"] == "gate")
-                                                         or (o["classe"] == "ColorRect" and o["z"] == 2 and abs(o["x"] - W) < 5 and o["w"] < 200), many=True),
+    b.group("campanello_fuori", "Citofono (fuori)", b.take(lambda o: tex(o) == "citofono_fuori.png"), "oggetti", collide=False,
+            vincoli=ONLY_X, gioco=kp.link("BELL_X in finale.gd", (FIN, "const BELL_X :=", "%s + SHIFT2" % _num(float(C["BELL_X"]) - sh), ["dx"])),
+            note="Appeso al muro del cancello: se sposti il cancello sposta anche lui.")
+    b.group("cancello", "Cancello delle guardie (tre lastre)",
+            b.take(lambda o: o["nome_nodo"] in ("GateWall", "GatePost") or o["tag"] == "cancello", many=True),
             "scenario", collide=False, vincoli=ONLY_X, z=3,
             gioco=kp.link("WALL_X in finale.gd", (FIN, "const WALL_X :=", "%s + SHIFT2" % _num(W - sh), ["dx"])),
-            note="Spostando il cancello, nel gioco si sposta anche tutto quello che c'e' dopo (spiaggia, guardie, ascensore, "
-                 "pista, scrigno, secondo cancello). Il mare finisce comunque a SEA_END.")
-    b.group("campanello_dentro", "Campanello (dentro)", b.take(bell(float(C["BELL2_X"])), many=True), "oggetti", collide=False,
+            note="Spostando il cancello, nel gioco si sposta anche tutto quello che c'e' dopo (isola, guardie, ingresso della "
+                 "base, pista, scrigno, secondo cancello). Il mare finisce comunque a SEA_END.")
+    b.group("campanello_dentro", "Citofono (dentro)", b.take(lambda o: tex(o) == "citofono_dentro.png"), "oggetti", collide=False,
             vincoli=ONLY_X, segue="cancello",
             gioco=kp.link("BELL2_X in finale.gd", (FIN, "const BELL2_X :=", "%s + SHIFT2" % _num(float(C["BELL2_X"]) - sh), ["dx"])))
-    shore = b.take(lambda o: tex(o) == "shore.png", many=True) + \
-        b.take(lambda o: o["z"] == 1 and o["classe"] in ("TextureRect", "ColorRect") and o["x"] >= W - 10 and o["y"] > 400, many=True) + \
-        b.take(lambda o: is_small_cr(o) and o["x"] > W - 10, many=True)
-    b.group("spiaggia_cancello", "Spiaggia oltre il cancello", shore, "scenario", collide=False, vincoli=ONLY_X, segue="cancello",
-            note="Disegnata da _shore_backdrop (finale.gd) a partire da WALL_X.")
-    b.group("cielo_spiaggia", "Cielo della spiaggia", b.take(lambda o: o["classe"] == "TextureRect" and o["y"] < -300, many=True),
-            "sfondo", collide=False, locked=True, segue="cancello", vincoli=ONLY_X)
-    b.group("secondo_cancello", "Secondo cancello", b.take(lambda o: tex(o) in ("gate_wall.png", "gate_leaf.png", "gate_post.png") and o["x"] > W + 1000, many=True)
-            + b.take(lambda o: o["classe"] == "ColorRect" and o["z"] == 2 and o["x"] > W + 1000 and o["w"] < 200, many=True),
+    b.group("spiaggia_cancello", "Isola fra i cancelli", b.take(lambda o: tex(o) == "base_isola.png", many=True), "scenario",
+            collide=False, vincoli=ONLY_X, segue="cancello", note="Disegnata da _base_island (finale.gd) a partire da WALL_X.")
+    b.group("secondo_cancello", "Secondo cancello (tre lastre)",
+            b.take(lambda o: o["x"] > W + 1000 and (o["classe"] == "Cancello" or tex(o).startswith("base_gate_post")), many=True),
             "scenario", collide=False, vincoli=ONLY_X, segue="cancello", z=3,
             note="Nel gioco e' a WALL_X + PAD_EXT (sempre chiuso).")
     gd = sorted(b.sc.find(lambda o: o["classe"] == "TalkerScript"), key=lambda i: sc.objs[i]["x"])
@@ -291,14 +331,24 @@ def build_surface(dump, out, game):
         b.used.add(i)
         b.group("guardia_%d" % (k + 1), "Guardia %d" % (k + 1), [i], "personaggi", collide=False, vincoli=ONLY_X, segue="cancello",
                 note="Nel gioco sta a WALL_X + %d." % (285 + 60 * k))
-    b.group("ascensore", "Ascensore del bunker", b.take(lambda o: o["tag"] == "elev"), "oggetti", collide=False, vincoli=ONLY_X,
+    ex = W + 990.0
+    b.group("ascensore", "Ingresso della base (ascensore)",
+            b.take(lambda o: tex(o) == "base_ingresso.png" or o["tag"] in ("elev", "door_box") or
+                   (o["classe"] == "Node2D" and abs(cx(o) - ex) < 40 and o["w"] > 120), many=True), "oggetti", collide=False, vincoli=ONLY_X,
             segue="cancello", gioco=kp.link("ascensore in _shore_pad (gx + 990)", (FIN, "_make_elevator(gx + 990.0", "gx + 990.0", ["dx"]), relativo=True))
-    b.group("pista", "Pista d'atterraggio", b.take(lambda o: o["classe"] == "ColorRect" and o["z"] in (2, 3) and o["h"] <= 6 and o["x"] > W + 1000, many=True),
+    b.group("pista", "Pista d'atterraggio", b.take(lambda o: tex(o) == "base_pista.png"),
             "oggetti", collide=False, vincoli=ONLY_X, segue="cancello",
             gioco=kp.link("pista in _shore_pad (gx + 1380)", (FIN, "_rect(Rect2(gx + 1380.0", "gx + 1380.0", ["dx"]),
                           (FIN, "_rect(Rect2(gx + 1392.0", "gx + 1392.0", ["dx"]), relativo=True))
+    for gid, nm, tx, cn in (("faro", "Faro della pista", "base_faro.png", "BASE_FARO_DX"), ("radar", "Radar della base", "base_radar.png", "BASE_RADAR_DX")):
+        b.group(gid, nm, b.take(lambda o, tx=tx: tex(o) == tx), "scenario", collide=False, vincoli=ONLY_X, segue="cancello",
+                gioco=kp.link("%s in finale.gd (dal cancello)" % cn, (FIN, "const %s :=" % cn, _num(C[cn]), ["dx"]), relativo=True))
     b.group("scrigno", "Scrigno sepolto", b.take(lambda o: o["tag"] == "mound"), "oggetti", collide=False, vincoli=ONLY_X,
             segue="cancello", gioco=kp.link("CHEST_X in patus_secret.gd", (SEC, "const CHEST_X :=", _num(C["CHEST_X"]), ["dx"]), relativo=True))
+    if len(frs) >= 3:
+        b.used.add(frs[2])
+        b.group("frammento_7", "Frammento 7 (vicino allo scrigno)", [frs[2]], "oggetti", collide=False, vincoli=ONLY_X, segue="scrigno",
+                gioco=kp.link("FRAG7_DX in patus_secret.gd", (SEC, "const FRAG7_DX :=", _num(C["FRAG7_DX"]), ["-dx"]), relativo=True))
 
     rest = [o for o in sc.meta["oggetti"] if o["i"] not in b.used]
     if rest:
@@ -328,7 +378,7 @@ def build_surface(dump, out, game):
     lv = level("Superficie", bounds, fy, b.insts, mk, LAYERS_SEA, note)
     kp.preview(b.preview_items(), os.path.join(pkg, "anteprima.png"))
     fn = kp.write_package(pkg, "Patus - superficie", [lv], b.blocks, game,
-                          "Il mare di Patus con scogli, grotte, geyser e la spiaggia oltre il cancello (ascensore, pista, scrigno).",
+                          "Il mare di Patus con scogli, grotte, geyser e la spiaggia oltre il cancello (base, pista, scrigno).",
                           {"ordine": 1, "livello_gioco": "Patus"})
     print("  -> %s (%d oggetti, %d segnaposto)" % (fn, len(b.insts), len(mk)))
     return loose
@@ -345,15 +395,19 @@ def main():
     ap.add_argument("--uscita", default=OUT_DEFAULT)
     ap.add_argument("--dump", default=None, help="cartella gia' esportata dal gioco (salta l'avvio di Godot)")
     ap.add_argument("--godot", default=kp.GODOT_DEFAULT)
+    ap.add_argument("--solo", choices=["superficie"], default=None, help="rifa' solo la superficie, non il bunker")
     a = ap.parse_args()
     dump = a.dump
     if not dump:
         dump = os.path.join(tempfile.gettempdir(), "kaiman_esportazione_patus")
         kp.clean_dir(dump)
-        kp.run_godot_export(a.gioco, dump, "patus", a.godot)
+        kp.run_godot_export(a.gioco, dump, "", a.godot, scena=SCENA)
     os.makedirs(a.uscita, exist_ok=True)
     print("Superficie...")
     build_surface(dump, a.uscita, a.gioco)
+    if a.solo:
+        print("Fatto: %s" % a.uscita)
+        return
     print("Bunker...")
     import crea_pacchetto_bunker          # qui e non in cima: quel file usa le funzioni di questo
     crea_pacchetto_bunker.crea(a.gioco, a.uscita, godot=a.godot)

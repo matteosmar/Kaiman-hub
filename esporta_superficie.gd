@@ -36,3 +36,15 @@ func _run() -> void:
 	await _dump(f, "superficie")
 	print("FATTO ", out)
 	get_tree().quit(0)
+
+# le piante del fondale (PlantBed) si disegnano da sole in punti lontani fra loro: qui si dice quanto spazio prendono
+func _bounds(n: Node, acc: Array) -> void:
+	if "plants" in n and "base_y" in n and (n as CanvasItem).visible:
+		for p in n.plants:
+			var h: float = p["h"]
+			var w: float = maxf(float(p["w"]), h) + 60.0          # l'alga con la bassa marea e' sdraiata
+			var r := Rect2(float(p["x"]) - w, float(n.base_y) - h - 30.0, w * 2.0, h + 60.0)
+			acc[0] = r if not acc[1] else (acc[0] as Rect2).merge(r)
+			acc[1] = true
+		return
+	super(n, acc)
